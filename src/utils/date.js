@@ -1,11 +1,23 @@
-﻿// Global date formatter: DD-Mon-YYYY 12 HR Format time
+// Global date formatter: DD-Mon-YYYY 12 HR Format time
+
+const parseUtcDate = (dateString) => {
+  if (!dateString) {
+    return null;
+  }
+  if (dateString instanceof Date) {
+    return dateString;
+  }
+  const str = String(dateString);
+  const hasTz = str.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(str);
+  return new Date(hasTz ? str : `${str}Z`);
+};
 
 export const formatDateTime = (dateString) => {
   if (!dateString) {return "-";}
 
-  const date = new Date(dateString);
+  const date = parseUtcDate(dateString);
 
-  if (isNaN(date.getTime())) {return dateString;}
+  if (!date || isNaN(date.getTime())) {return dateString;}
 
   const day = date.getDate().toString().padStart(2, "0");
   const monthNames = [
@@ -39,9 +51,9 @@ export const formatDateTime = (dateString) => {
 export const formatDate = (dateString) => {
   if (!dateString) {return "-";}
 
-  const date = new Date(dateString);
+  const date = parseUtcDate(dateString);
 
-  if (isNaN(date.getTime())) {return dateString;}
+  if (!date || isNaN(date.getTime())) {return dateString;}
 
   const day = date.getDate().toString().padStart(2, "0");
   const monthNames = [
@@ -67,9 +79,9 @@ export const formatDate = (dateString) => {
 export const formatTime = (dateString) => {
   if (!dateString) {return "-";}
 
-  const date = new Date(dateString);
+  const date = parseUtcDate(dateString);
 
-  if (isNaN(date.getTime())) {return dateString;}
+  if (!date || isNaN(date.getTime())) {return dateString;}
 
   let hours = date.getHours();
   const minutes = date.getMinutes().toString().padStart(2, "0");

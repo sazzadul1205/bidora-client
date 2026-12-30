@@ -399,14 +399,13 @@ export default function Users() {
               />
             </div>
 
-            {callerIsSuperAdmin && (
-              <button
-                onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center justify-center gap-2 bg-neutral-900 hover:bg-black text-text-inverse px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors shadow-sm shrink-0 w-full sm:w-auto"
-              >
-                <UserPlus className="w-4 h-4" /> Add Admin
-              </button>
-            )}
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center justify-center gap-2 bg-neutral-900 hover:bg-black text-text-inverse px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors shadow-sm shrink-0 w-full sm:w-auto"
+            >
+              <UserPlus className="w-4 h-4" />{" "}
+              {callerIsSuperAdmin ? "Add Admin" : "Add Staff"}
+            </button>
           </div>
         </div>
 
@@ -607,7 +606,7 @@ export default function Users() {
                                 <Pencil className="w-4 h-4" />
                               </button>
                             )}
-                            {!isBuyerSeller && (
+                            {canEdit && !isBuyerSeller && (
                               <button
                                 onClick={() => setResetTarget(u)}
                                 className="inline-flex items-center justify-center p-2 text-xs font-semibold text-warning-700 bg-warning-50 hover:bg-warning-100 border border-warning-200 rounded-lg transition-colors"

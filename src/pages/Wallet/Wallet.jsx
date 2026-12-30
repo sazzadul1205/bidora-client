@@ -194,6 +194,12 @@ export default function Wallet() {
   const [depSearchTerm, setDepSearchTerm] = useState("");
   const [depDebouncedSearch, setDepDebouncedSearch] = useState("");
 
+  // Dedicated overview / disputes slices unaffected by individual tab filters or pagination
+  const [overviewDeposits, setOverviewDeposits] = useState([]);
+  const [overviewTransactions, setOverviewTransactions] = useState([]);
+  const [overviewReservations, setOverviewReservations] = useState([]);
+  const [disputeSourceTx, setDisputeSourceTx] = useState([]);
+
   const {
     register,
     handleSubmit,
@@ -223,7 +229,55 @@ export default function Wallet() {
     return () => clearTimeout(t);
   }, [depSearchTerm]);
 
-  // Fetch all data whenever any tab's query state changes
+  const fetchOverviewData = useCallback(async () => {
+    const [w, ovDep, ovTx, ovRes, dispTx] = await Promise.all([
+      getMyWallet(),
+      getMyDepositRequests({ page: 1, pageSize: 5 }),
+      getWalletTransactions({ page: 1, pageSize: 5 }),
+      getWalletReservations({ page: 1, pageSize: 5, filter: "Reserved" }),
+      getWalletTransactions({ page: 1, pageSize: 100, search: "dispute" }),
+    ]);
+    setWallet(w.data.data);
+    setOverviewDeposits(ovDep.data.data || []);
+    setOverviewTransactions(ovTx.data.data || []);
+    setOverviewReservations(ovRes.data.data || []);
+    setDisputeSourceTx(dispTx.data.data || []);
+  }, []);
+
+  const fetchTransactionsTab = useCallback(async () => {
+    const t = await getWalletTransactions({
+      page: txPage,
+      pageSize: txPageSize,
+      search: txDebouncedSearch || undefined,
+      filter: txTypeFilter !== "All" ? txTypeFilter : undefined,
+    });
+    setTransactions(t.data.data || []);
+    setTxTotal(t.data.pagination?.totalCount || 0);
+  }, [txPage, txPageSize, txDebouncedSearch, txTypeFilter]);
+
+  const fetchReservationsTab = useCallback(async () => {
+    const r = await getWalletReservations({
+      page: resPage,
+      pageSize: resPageSize,
+      search: resDebouncedSearch || undefined,
+      filter: resStatusFilter !== "All" ? resStatusFilter : undefined,
+    });
+    setReservations(r.data.data || []);
+    setResTotal(r.data.pagination?.totalCount || 0);
+  }, [resPage, resPageSize, resDebouncedSearch, resStatusFilter]);
+
+  const fetchDepositRequestsTab = useCallback(async () => {
+    const d = await getMyDepositRequests({
+      page: depPage,
+      pageSize: depPageSize,
+      search: depDebouncedSearch || undefined,
+      filter: depStatusFilter !== "All" ? depStatusFilter : undefined,
+    });
+    setDepositRequests(d.data.data || []);
+    setDepTotal(d.data.pagination?.totalCount || 0);
+  }, [depPage, depPageSize, depDebouncedSearch, depStatusFilter]);
+
+  // Fetch all wallet data (initial load & manual refresh)
   const fetchWalletData = useCallback(
     async (isRefresh = false) => {
       if (isRefresh) {
@@ -232,34 +286,12 @@ export default function Wallet() {
         setLoading(true);
       }
       try {
-        const [w, t, r, d] = await Promise.all([
-          getMyWallet(),
-          getWalletTransactions({
-            page: txPage,
-            pageSize: txPageSize,
-            search: txDebouncedSearch || undefined,
-            filter: txTypeFilter !== "All" ? txTypeFilter : undefined,
-          }),
-          getWalletReservations({
-            page: resPage,
-            pageSize: resPageSize,
-            search: resDebouncedSearch || undefined,
-            filter: resStatusFilter !== "All" ? resStatusFilter : undefined,
-          }),
-          getMyDepositRequests({
-            page: depPage,
-            pageSize: depPageSize,
-            search: depDebouncedSearch || undefined,
-            filter: depStatusFilter !== "All" ? depStatusFilter : undefined,
-          }),
+        await Promise.all([
+          fetchOverviewData(),
+          fetchTransactionsTab(),
+          fetchReservationsTab(),
+          fetchDepositRequestsTab(),
         ]);
-        setWallet(w.data.data);
-        setTransactions(t.data.data || []);
-        setTxTotal(t.data.pagination?.totalCount || 0);
-        setReservations(r.data.data || []);
-        setResTotal(r.data.pagination?.totalCount || 0);
-        setDepositRequests(d.data.data || []);
-        setDepTotal(d.data.pagination?.totalCount || 0);
       } catch (err) {
         console.error(err);
         toast.error("Failed to load wallet data.");
@@ -269,53 +301,58 @@ export default function Wallet() {
       }
     },
     [
-      txPage,
-      txPageSize,
-      txDebouncedSearch,
-      txTypeFilter,
-      resPage,
-      resPageSize,
-      resDebouncedSearch,
-      resStatusFilter,
-      depPage,
-      depPageSize,
-      depDebouncedSearch,
-      depStatusFilter,
+      fetchOverviewData,
+      fetchTransactionsTab,
+      fetchReservationsTab,
+      fetchDepositRequestsTab,
     ],
   );
 
   useEffect(() => {
     let cancelled = false;
 
-    const load = async () => {
-      await fetchWalletData();
-    };
-
-    queueMicrotask(() => {
+    (async () => {
       if (!cancelled) {
-        load();
+        await fetchOverviewData().catch((err) => {
+          console.error(err);
+          toast.error("Failed to load wallet data.");
+        });
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
-    });
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [fetchWalletData]);
+  }, [fetchOverviewData]);
 
-  const refreshDepositRequests = async () => {
-    try {
-      const d = await getMyDepositRequests({
-        page: 1,
-        pageSize: depPageSize,
-        search: depDebouncedSearch || undefined,
-        filter: depStatusFilter !== "All" ? depStatusFilter : undefined,
-      });
-      setDepositRequests(d.data.data || []);
-      setDepTotal(d.data.pagination?.totalCount || 0);
-    } catch (err) {
+  useEffect(() => {
+    fetchTransactionsTab().catch((err) => {
       console.error(err);
-      toast.error("Failed to refresh deposit requests.");
-    }
+      toast.error("Failed to load transactions.");
+    });
+  }, [fetchTransactionsTab]);
+
+  useEffect(() => {
+    fetchReservationsTab().catch((err) => {
+      console.error(err);
+      toast.error("Failed to load reservations.");
+    });
+  }, [fetchReservationsTab]);
+
+  useEffect(() => {
+    fetchDepositRequestsTab().catch((err) => {
+      console.error(err);
+      toast.error("Failed to load deposit requests.");
+    });
+  }, [fetchDepositRequestsTab]);
+
+  const closeDepositModal = () => {
+    setShowDepositModal(false);
+    reset();
+    setReceiptFile(null);
   };
 
   const onSubmitDeposit = async (data) => {
@@ -332,13 +369,13 @@ export default function Wallet() {
 
       await requestDeposit(formData);
       toast.success("Deposit request submitted for review!");
-      setShowDepositModal(false);
-      reset();
-      setReceiptFile(null);
+      closeDepositModal();
 
-      if (activeTab === "deposit-requests" && depPage === 1) {
-        await refreshDepositRequests();
-      } else {
+      await Promise.all([
+        fetchOverviewData(),
+        fetchDepositRequestsTab(),
+      ]);
+      if (depPage !== 1) {
         setDepPage(1);
       }
     } catch (err) {
@@ -362,16 +399,15 @@ export default function Wallet() {
     return "text-text-muted bg-neutral-50";
   }, []);
 
-  // only recomputes when `transactions` changes
   const disputeTransactions = useMemo(
     () =>
-      transactions.filter((tx) =>
+      disputeSourceTx.filter((tx) =>
         tx.reference?.toLowerCase().includes("dispute"),
       ),
-    [transactions],
+    [disputeSourceTx],
   );
 
-  if (loading) {
+  if (loading && !wallet) {
     return (
       <div className="max-w-6xl mx-auto space-y-6">
         <Skeleton className="h-8 w-48" />
@@ -501,9 +537,9 @@ export default function Wallet() {
           <div className="p-6 min-h-80">
             {activeTab === "overview" && (
               <OverviewTab
-                depositRequests={depositRequests}
-                transactions={transactions}
-                reservations={reservations}
+                depositRequests={overviewDeposits}
+                transactions={overviewTransactions}
+                reservations={overviewReservations}
                 onRequestDeposit={() => setShowDepositModal(true)}
                 onViewAllDeposits={() => setActiveTab("deposit-requests")}
                 onViewAllTransactions={() => setActiveTab("transactions")}
@@ -527,6 +563,7 @@ export default function Wallet() {
                     <option value="All">All Types</option>
                     <option value="Credit">Credit</option>
                     <option value="Debit">Debit</option>
+                    <option value="Reserve">Reserve</option>
                     <option value="Release">Release</option>
                     <option value="Penalty">Penalty</option>
                     <option value="Commission">Commission</option>
@@ -678,7 +715,7 @@ export default function Wallet() {
                   </p>
                 </div>
                 <button
-                  onClick={() => setShowDepositModal(false)}
+                  onClick={closeDepositModal}
                   className="p-2 text-neutral-400 hover:text-text-main hover:bg-neutral-100 rounded-lg"
                 >
                   <X className="w-5 h-5" />
@@ -716,9 +753,11 @@ export default function Wallet() {
                     type="number"
                     step="0.01"
                     min="1"
+                    max="1000000"
                     {...register("amount", {
                       required: "Amount is required",
                       min: { value: 1, message: "Minimum ৳1" },
+                      max: { value: 1000000, message: "Maximum ৳1,000,000" },
                     })}
                     placeholder="100.00"
                     className="w-full border border-border-main rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-primary-500 outline-none"
@@ -758,7 +797,7 @@ export default function Wallet() {
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setShowDepositModal(false)}
+                    onClick={closeDepositModal}
                     className="px-4 py-2 text-sm font-medium text-text-main hover:bg-neutral-100 rounded-lg"
                   >
                     Cancel

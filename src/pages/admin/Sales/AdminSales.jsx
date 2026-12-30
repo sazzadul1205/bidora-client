@@ -373,6 +373,11 @@ export default function AdminSales() {
                         )}
                       </td>
                       <td className="px-6 py-4">
+                        {!s.deliveryStatus && (
+                          <span className="text-xs font-medium text-neutral-400">
+                            Not Paid
+                          </span>
+                        )}
                         {s.deliveryStatus === "AwaitingDispatch" && (
                           <span className="text-xs font-medium text-text-muted">
                             Waiting for Seller

@@ -22,10 +22,17 @@ export default function AdminProducts() {
   const [submitting, setSubmitting] = useState(false);
   const [zoomImage, setZoomImage] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
 
   const fetchProducts = useCallback(async (isRefresh = false) => {
     if (isRefresh) {setRefreshing(true);} else {setLoading(true);}
@@ -33,7 +40,7 @@ export default function AdminProducts() {
       const res = await getPendingProducts({
         page,
         pageSize,
-        search: searchTerm,
+        search: debouncedSearch || undefined,
       });
       setProducts(res.data.data || []);
       if (typeof res.data.pagination?.totalCount === "number") {
@@ -45,8 +52,9 @@ export default function AdminProducts() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setHasLoaded(true);
     }
-  }, [page, pageSize, searchTerm]);
+  }, [page, pageSize, debouncedSearch]);
 
   useEffect(() => {
     fetchProducts();
@@ -101,7 +109,7 @@ export default function AdminProducts() {
   const safePage = Math.min(page, totalPages);
   const pageItems = products;
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-6">
@@ -159,7 +167,7 @@ export default function AdminProducts() {
             </div>
             <div className="bg-primary-50 text-primary-700 px-4 py-2 rounded-lg font-medium text-sm flex items-center gap-2 shrink-0 self-start sm:self-auto">
               <Package className="w-4 h-4" />
-              {products.length} Pending
+              {totalCount} Pending
             </div>
           </div>
         </div>

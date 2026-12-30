@@ -134,14 +134,17 @@ export default function OverviewTab({
             View all
           </button>
         </div>
-        {reservations.length === 0 ? (
+        {reservations.filter((r) => r.status === "Reserved").length === 0 ? (
           <div className="rounded-xl border border-border-main bg-surface p-6 text-center">
             <Lock className="w-10 h-10 text-neutral-300 mx-auto mb-2" />
             <p className="text-sm text-text-muted">No active reservations.</p>
           </div>
         ) : (
           <ul className="divide-y divide-border-main rounded-xl border border-border-main bg-surface overflow-hidden">
-            {reservations.slice(0, 3).map((r) => (
+            {reservations
+              .filter((r) => r.status === "Reserved")
+              .slice(0, 3)
+              .map((r) => (
               <li
                 key={r.id}
                 className="px-4 py-3 flex items-center justify-between gap-4"

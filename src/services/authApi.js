@@ -37,6 +37,8 @@ export const login = async (credentials) => {
   localStorage.setItem("token", data.token);
   if (data.refreshToken) {
     localStorage.setItem("refreshToken", data.refreshToken);
+  } else {
+    localStorage.removeItem("refreshToken");
   }
   if (data.roles) {
     localStorage.setItem("roles", JSON.stringify(data.roles));
@@ -49,22 +51,78 @@ export const login = async (credentials) => {
 };
 
 export const refreshToken = async () => {
-  const refreshToken = localStorage.getItem("refreshToken");
-  if (!refreshToken) {
+  const storedRefreshToken = localStorage.getItem("refreshToken");
+  if (!storedRefreshToken) {
     throw new Error("No refresh token available");
   }
-  const response = await authApi.post("/auth/refresh", { refreshToken });
+  const response = await authApi.post("/auth/refresh", {
+    refreshToken: storedRefreshToken,
+  });
   const data = response.data?.data || {};
   const newToken = data.token;
   const newRefreshToken = data.refreshToken;
 
-  localStorage.setItem("token", newToken);
+  if (newToken) {
+    localStorage.setItem("token", newToken);
+  }
   if (newRefreshToken) {
     localStorage.setItem("refreshToken", newRefreshToken);
   }
 
   return response;
 };
+
+let refreshPromise = null;
+const SKIP_REFRESH_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/google",
+  "/auth/logout",
+];
+
+authApi.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error?.config;
+    const status = error?.response?.status;
+    const url = originalRequest?.url || "";
+
+    if (
+      status !== 401 ||
+      !originalRequest ||
+      originalRequest._retry ||
+      SKIP_REFRESH_PATHS.some((path) => url.includes(path)) ||
+      !localStorage.getItem("refreshToken")
+    ) {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    try {
+      if (!refreshPromise) {
+        refreshPromise = refreshToken().finally(() => {
+          refreshPromise = null;
+        });
+      }
+      await refreshPromise;
+      const newToken = localStorage.getItem("token");
+      if (newToken) {
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+      }
+      return authApi(originalRequest);
+    } catch (refreshErr) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("roles");
+      localStorage.removeItem("tokenExpiresInMinutes");
+      localStorage.removeItem("profileSetupRequired");
+      return Promise.reject(refreshErr);
+    }
+  },
+);
 
 export const getCurrentUser = () => {
   return authApi.get("/auth/me", getAuthConfig());
@@ -99,8 +157,12 @@ export const updateProfile = (profileData, frontNidFile, backNidFile) => {
   formData.append("NationalIdNumber", profileData.nationalId || "");
   formData.append("PhoneNumber", profileData.phoneNumber || "");
 
-  if (frontNidFile) { formData.append("NationalIdFrontImage", frontNidFile); }
-  if (backNidFile) { formData.append("NationalIdBackImage", backNidFile); }
+  if (frontNidFile) {
+    formData.append("NationalIdFrontImage", frontNidFile);
+  }
+  if (backNidFile) {
+    formData.append("NationalIdBackImage", backNidFile);
+  }
 
   const token = localStorage.getItem("token");
   const headers = {
@@ -117,13 +179,16 @@ export const changePassword = (passwordData) => {
 
 export const logout = async () => {
   try {
-    const refreshToken = localStorage.getItem("refreshToken");
-    if (refreshToken) {
-      await authApi.post("/auth/logout", { refreshToken });
+    const storedRefreshToken = localStorage.getItem("refreshToken");
+    if (storedRefreshToken) {
+      await authApi.post(
+        "/auth/logout",
+        { refreshToken: storedRefreshToken },
+        getAuthConfig(),
+      );
     }
   } catch (err) {
     console.error(err);
-    
     // Ignore errors, still clear local storage
   }
   localStorage.removeItem("token");
@@ -133,7 +198,6 @@ export const logout = async () => {
   localStorage.removeItem("profileSetupRequired");
 };
 
-export default authApi;
 export const googleLogin = async (credential) => {
   const response = await authApi.post("/auth/google", { credential });
   const data = response.data?.data || {};
@@ -152,3 +216,5 @@ export const googleLogin = async (credential) => {
   localStorage.setItem("profileSetupRequired", String(!!data.profileSetupRequired));
   return response;
 };
+
+export default authApi;

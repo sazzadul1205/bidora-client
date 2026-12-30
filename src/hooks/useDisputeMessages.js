@@ -9,10 +9,14 @@ export default function useDisputeMessages(disputeId, canSend) {
 
   useEffect(() => {
     if (!disputeId) {
+      setMessages([]);
+      setLoading(false);
       return;
     }
 
     let isMounted = true;
+    setMessages([]);
+    setLoading(true);
 
     const loadMessages = async () => {
       try {
@@ -35,7 +39,9 @@ export default function useDisputeMessages(disputeId, canSend) {
     loadMessages(); // Initial fetch
 
     if (!canSend) {
-      return;
+      return () => {
+        isMounted = false;
+      };
     }
 
     const interval = setInterval(() => {

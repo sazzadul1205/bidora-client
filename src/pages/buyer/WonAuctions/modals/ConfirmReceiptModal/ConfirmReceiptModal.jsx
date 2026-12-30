@@ -9,6 +9,9 @@ import {
 import { toast } from "../../../../../utils/toast";
 import { confirmReceipt } from "../../../../../services/buyerApi";
 
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 export default function ConfirmReceiptModal({
   target,
   onClose,
@@ -20,6 +23,15 @@ export default function ConfirmReceiptModal({
   const [receiptImagePreview, setReceiptImagePreview] = useState(null);
   const [receiptNotes, setReceiptNotes] = useState("");
   const receiptInputRef = useRef(null);
+
+  useEffect(() => {
+    setReceiptImage(null);
+    setReceiptImagePreview(null);
+    setReceiptNotes("");
+    if (receiptInputRef.current) {
+      receiptInputRef.current.value = "";
+    }
+  }, [target]);
 
   // Revoke the preview URL on unmount / when it changes
   useEffect(() => {
@@ -44,6 +56,20 @@ export default function ConfirmReceiptModal({
 
   const handleFile = (file) => {
     if (!file) {
+      return;
+    }
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      toast.error("Only JPG, PNG, and WEBP images are allowed.");
+      if (receiptInputRef.current) {
+        receiptInputRef.current.value = "";
+      }
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("Image must be 5 MB or less.");
+      if (receiptInputRef.current) {
+        receiptInputRef.current.value = "";
+      }
       return;
     }
     setReceiptImage(file);
@@ -133,7 +159,7 @@ export default function ConfirmReceiptModal({
               <input
                 ref={receiptInputRef}
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 className="hidden"
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
@@ -163,6 +189,7 @@ export default function ConfirmReceiptModal({
             <textarea
               value={receiptNotes}
               onChange={(e) => setReceiptNotes(e.target.value)}
+              maxLength={1000}
               rows={3}
               placeholder="e.g. Item received in good condition..."
               className="w-full px-3 py-2 border border-border-main rounded-lg text-sm focus:ring-2 focus:ring-success-500 outline-none resize-none"

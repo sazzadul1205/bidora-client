@@ -404,15 +404,23 @@ export default function SellerSales() {
                               </span>
                             </div>
                           )}
-                          {s.status === "Paid" && (
-                            <button
-                              onClick={() => setSelected(s)}
-                              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-primary-600 hover:bg-primary-700 text-text-inverse text-xs sm:text-sm font-semibold rounded-lg transition-colors shadow-sm w-full"
-                            >
-                              <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />{" "}
-                              Dispatch
-                            </button>
-                          )}
+                          {s.status === "Paid" &&
+                            s.deliveryStatus === "DispatchOverdue" && (
+                              <span className="text-[10px] sm:text-xs font-semibold text-danger-600 flex items-center gap-1 bg-danger-50 px-2 sm:px-3 py-1.5 rounded-lg border border-danger-200 whitespace-nowrap">
+                                <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />{" "}
+                                Dispatch Overdue
+                              </span>
+                            )}
+                          {s.status === "Paid" &&
+                            s.deliveryStatus !== "DispatchOverdue" && (
+                              <button
+                                onClick={() => setSelected(s)}
+                                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-primary-600 hover:bg-primary-700 text-text-inverse text-xs sm:text-sm font-semibold rounded-lg transition-colors shadow-sm w-full"
+                              >
+                                <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />{" "}
+                                Dispatch
+                              </button>
+                            )}
                           {s.status === "Dispatched" && (
                             <>
                               <span className="text-[10px] sm:text-xs font-medium text-neutral-400 flex items-center gap-1 mb-1">

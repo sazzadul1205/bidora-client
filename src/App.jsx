@@ -208,11 +208,7 @@ function App() {
               </Route>
 
               {/* SHARED ROUTES  */}
-              <Route
-                element={
-                  <RoleGuard allowedRoles={["Buyer", "Seller", "Admin"]} />
-                }
-              >
+              <Route element={<RoleGuard allowedRoles={["Buyer", "Seller"]} />}>
                 <Route
                   path="/wallet"
                   element={
@@ -222,7 +218,14 @@ function App() {
                   }
                 />
               </Route>
-              <Route path="/settings" element={<Settings />} />
+              <Route
+                path="/settings"
+                element={
+                  <ProfileCompletionGuard>
+                    <Settings />
+                  </ProfileCompletionGuard>
+                }
+              />
             </Route>
           </Routes>
         </ErrorBoundary>

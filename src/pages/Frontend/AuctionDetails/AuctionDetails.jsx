@@ -39,6 +39,14 @@ export default function AuctionDetails() {
   const [now, setNow] = useState(new Date());
 
   const token = localStorage.getItem("token");
+  let userRoles;
+  try {
+    const parsed = JSON.parse(localStorage.getItem("roles") || "[]");
+    userRoles = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    userRoles = [];
+  }
+  const isBuyer = userRoles.includes("Buyer");
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -156,7 +164,7 @@ export default function AuctionDetails() {
 
     const pollBids = async () => {
       try {
-        const [bidsRes, aucRes] = await Promise.all([
+        const [bidsResult, aucResult] = await Promise.allSettled([
           getAuctionBids(id, { signal: controller.signal }),
           getAuctionById(id, { signal: controller.signal }),
         ]);
@@ -165,10 +173,23 @@ export default function AuctionDetails() {
           return;
         }
 
-        setBids(bidsRes.data.data || []);
+        if (bidsResult.status === "fulfilled") {
+          setBids(bidsResult.value.data.data || []);
+        } else if (
+          bidsResult.reason?.name !== "CanceledError" &&
+          bidsResult.reason?.code !== "ERR_CANCELED"
+        ) {
+          console.warn("Bid polling failed:", bidsResult.reason?.message);
+        }
 
-        if (aucRes.data.data) {
-          setAuction(aucRes.data.data);
+        if (aucResult.status === "fulfilled" && aucResult.value.data.data) {
+          setAuction(aucResult.value.data.data);
+        } else if (
+          aucResult.status === "rejected" &&
+          aucResult.reason?.name !== "CanceledError" &&
+          aucResult.reason?.code !== "ERR_CANCELED"
+        ) {
+          console.warn("Auction polling failed:", aucResult.reason?.message);
         }
       } catch (err) {
         if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
@@ -288,14 +309,15 @@ export default function AuctionDetails() {
     !isTimeUp;
 
   const isLive = auction.status === "Active" && !isTimeUp;
-  const isUpcoming = auction.status === "Upcoming" && !isStartingSoon;
+  const isUpcoming = auction.status === "Upcoming" && !isStartingSoon && !isTimeUp;
 
   const isEnded =
     auction.status === "Completed" ||
     auction.status === "Cancelled" ||
-    (auction.status === "Active" && isTimeUp);
+    ((auction.status === "Active" || auction.status === "Upcoming") && isTimeUp);
 
-  const isProcessing = isEnded && auction.status === "Active";
+  const isProcessing =
+    isEnded && (auction.status === "Active" || auction.status === "Upcoming");
 
   // 3-TIER PRICING LOGIC
   const startingPrice = auction.startingPrice || 0;
@@ -595,7 +617,7 @@ export default function AuctionDetails() {
               )}
 
               {/* Bidding Form */}
-              {isLive && (
+              {isLive && (!token || isBuyer) && (
                 <div className="space-y-3 sm:space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -642,6 +664,12 @@ export default function AuctionDetails() {
                       Buy It Now for ৳{auction.buyoutPrice.toLocaleString()}
                     </button>
                   )}
+                </div>
+              )}
+
+              {isLive && token && !isBuyer && (
+                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-600">
+                  Only Buyer accounts can place bids or buy out auctions.
                 </div>
               )}
 

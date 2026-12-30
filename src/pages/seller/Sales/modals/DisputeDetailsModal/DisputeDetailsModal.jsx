@@ -16,12 +16,21 @@ export default function DisputeDetailsModal({ dispute, onClose }) {
   const [details, setDetails] = useState(null);
 
   useEffect(() => {
+    setDetails(null);
     if (!dispute) {
       return;
     }
+    let cancelled = false;
     getDisputeById(dispute.id)
-      .then((res) => setDetails(res.data.data))
+      .then((res) => {
+        if (!cancelled) {
+          setDetails(res.data.data);
+        }
+      })
       .catch(console.error);
+    return () => {
+      cancelled = true;
+    };
   }, [dispute]);
 
   if (!dispute) {
@@ -98,7 +107,7 @@ export default function DisputeDetailsModal({ dispute, onClose }) {
 
           <div>
             <h3 className="text-sm font-bold text-text-main flex items-center gap-2 mb-2 sm:mb-3">
-              <MessageSquare className="w-4 h-4 text-text-muted" /> Your
+              <MessageSquare className="w-4 h-4 text-text-muted" /> Dispute
               Complaint
             </h3>
             <div className="bg-neutral-50 border border-border-main p-3 sm:p-4 rounded-xl text-sm text-text-main leading-relaxed whitespace-pre-wrap wrap-break-word">
@@ -125,7 +134,8 @@ export default function DisputeDetailsModal({ dispute, onClose }) {
               </div>
             </div>
           )}
-          {(details?.status || dispute.status) === "Resolved" &&
+          {((details?.status || dispute.status) === "Resolved" ||
+            (details?.status || dispute.status) === "Rejected") &&
             (details?.adminDecision || dispute.adminDecision) && (
               <div>
                 <h3 className="text-sm font-bold text-text-main flex items-center gap-2 mb-2 sm:mb-3">

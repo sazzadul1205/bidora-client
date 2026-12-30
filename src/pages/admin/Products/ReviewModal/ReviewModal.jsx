@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
   Tag,
@@ -18,10 +19,20 @@ export default function ReviewModal({
   zoomImage,
   setZoomImage,
 }) {
-  const { register, handleSubmit, control } = useForm({
-    defaultValues: { status: "Approved" },
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm({
+    defaultValues: { status: "Approved", reason: "" },
   });
   const actionStatus = useWatch({ control, name: "status" });
+
+  useEffect(() => {
+    reset({ status: "Approved", reason: "" });
+  }, [selectedProduct, reset]);
 
   if (!selectedProduct) {
     return null;
@@ -223,8 +234,13 @@ export default function ReviewModal({
                   <textarea
                     {...register("reason", { required: "Reason is required" })}
                     placeholder="Explain why..."
-                    className="w-full border border-border-main p-2.5 rounded-lg focus:ring-2 focus:ring-danger-500 outline-none h-20 text-sm"
+                    className={`w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-danger-500 outline-none h-20 text-sm ${errors.reason ? "border-danger-500" : "border-border-main"}`}
                   />
+                  {errors.reason && (
+                    <p className="text-xs text-danger-600 mt-1">
+                      {errors.reason.message}
+                    </p>
+                  )}
                 </div>
               )}
 

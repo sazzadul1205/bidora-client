@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCurrentUser } from "../../services/authApi";
+import { isStaffRoles } from "../../utils/roles";
 import AuctionLoader from "../AuctionLoader";
 
 export default function ProfileCompletionGuard({ children }) {
@@ -19,11 +20,11 @@ export default function ProfileCompletionGuard({ children }) {
         }
 
         const user = res.data?.data;
-        const role = user?.account?.roles?.[0];
+        const roles = user?.account?.roles || [];
         const isComplete = user?.profile?.isProfileSetupCompleted === true;
 
-        // Admins are pre-provisioned and bypass buyer/seller onboarding.
-        if (role === "Admin") {
+        // Staff roles (Admin, Super Admin, custom staff) bypass buyer/seller onboarding.
+        if (isStaffRoles(roles)) {
           setAllowed(true);
           return;
         }

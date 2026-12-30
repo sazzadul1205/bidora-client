@@ -165,7 +165,7 @@ export default function AuctionCard({ auction, variant = "home" }) {
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-xs text-text-muted mb-0.5">Final Status</p>
-                <p className="text-sm font-bold text-neutral-700">{status}</p>
+                <p className="text-sm font-bold text-neutral-700">{effectiveStatus}</p>
               </div>
               <span className="text-sm font-semibold text-text-muted flex items-center gap-1">
                 View <ArrowRight className="w-4 h-4" />

@@ -6,16 +6,7 @@ import { ArrowRight, CheckCircle2, ShoppingBag, Store } from "lucide-react";
 import { setupProfile, getCurrentUser } from "../../../services/authApi";
 import { getErrorMessage } from "../../../utils/apiError";
 import { toast } from "../../../utils/toast";
-
-function getDashboardPath(role) {
-  if (role === "Admin") {
-    return "/admin/dashboard";
-  }
-  if (role === "Seller") {
-    return "/seller/dashboard";
-  }
-  return "/buyer/dashboard";
-}
+import { getDashboardPath, isStaffRoles } from "../../../utils/roles";
 
 function StepBadge({ step, label, active, completed }) {
   return (
@@ -51,8 +42,13 @@ function SetupProfile() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
-  } = useForm();
+  } = useForm({
+    defaultValues: {
+      role: "Buyer",
+    },
+  });
 
   // Redirect already-complete users so they don't repeatedly see setup.
   // Unauthenticated users are sent to login.
@@ -74,9 +70,9 @@ function SetupProfile() {
         }
         const complete =
           res.data?.data?.profile?.isProfileSetupCompleted === true;
-        const role = res.data?.data?.account?.roles?.[0];
-        if (complete) {
-          navigate(getDashboardPath(role), { replace: true });
+        const roles = res.data?.data?.account?.roles || [];
+        if (complete || isStaffRoles(roles)) {
+          navigate(getDashboardPath(roles), { replace: true });
         } else {
           setMounted(true);
         }
@@ -108,7 +104,7 @@ function SetupProfile() {
     try {
       await setupProfile({
         fullName: data.fullName,
-        role: data.role,
+        role: checked ? "Seller" : "Buyer",
         phoneNumber: data.phoneNumber,
         address: data.address || "",
         city: data.city || "",
@@ -116,7 +112,7 @@ function SetupProfile() {
 
       const roles = JSON.parse(localStorage.getItem("roles") || "[]");
       toast.success("Profile setup completed successfully.");
-      navigate(getDashboardPath(roles[0]), { replace: true });
+      navigate(getDashboardPath(roles), { replace: true });
     } catch (err) {
       setServerError(
         getErrorMessage(err, "Profile setup failed. Please try again."),
@@ -210,7 +206,10 @@ function SetupProfile() {
                   <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
                     <button
                       type="button"
-                      onClick={() => setChecked(false)}
+                      onClick={() => {
+                        setChecked(false);
+                        setValue("role", "Buyer", { shouldValidate: true });
+                      }}
                       aria-pressed={!checked}
                       className={`flex flex-col items-start p-4 rounded-xl border text-left transition-colors ${
                         !checked
@@ -248,7 +247,10 @@ function SetupProfile() {
 
                     <button
                       type="button"
-                      onClick={() => setChecked(true)}
+                      onClick={() => {
+                        setChecked(true);
+                        setValue("role", "Seller", { shouldValidate: true });
+                      }}
                       aria-pressed={checked}
                       className={`flex flex-col items-start p-4 rounded-xl border text-left transition-colors ${
                         checked

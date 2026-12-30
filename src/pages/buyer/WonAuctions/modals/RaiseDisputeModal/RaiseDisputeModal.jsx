@@ -3,6 +3,9 @@ import { Scale, X, ImagePlus, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "../../../../../utils/toast";
 import { createDisputeImage } from "../../../../../services/buyerApi";
 
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 export default function RaiseDisputeModal({
   target,
   onClose,
@@ -14,6 +17,15 @@ export default function RaiseDisputeModal({
   const [evidenceImage, setEvidenceImage] = useState(null);
   const [evidenceImagePreview, setEvidenceImagePreview] = useState(null);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    setComplaint("");
+    setEvidenceImage(null);
+    setEvidenceImagePreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }, [target]);
 
   // Revoke the preview URL whenever it changes or on unmount
   useEffect(() => {
@@ -40,6 +52,20 @@ export default function RaiseDisputeModal({
     if (!file) {
       return;
     }
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      toast.error("Only JPG, PNG, and WEBP images are allowed.");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("Image must be 5 MB or less.");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
     setEvidenceImage(file);
     setEvidenceImagePreview(URL.createObjectURL(file));
   };
@@ -48,10 +74,13 @@ export default function RaiseDisputeModal({
     if (!complaint.trim()) {
       return toast.error("Please describe the issue.");
     }
-    if (complaint.trim().length < 20) {
+    if (complaint.trim().length < 10) {
       return toast.error(
-        "Please provide more detail (at least 20 characters).",
+        "Please provide more detail (at least 10 characters).",
       );
+    }
+    if (complaint.trim().length > 2000) {
+      return toast.error("Description must be 2000 characters or fewer.");
     }
 
     setIsSubmitting(true);
@@ -121,12 +150,13 @@ export default function RaiseDisputeModal({
               value={complaint}
               onChange={(e) => setComplaint(e.target.value)}
               disabled={isSubmitting}
+              maxLength={2000}
               rows={4}
               placeholder="e.g. The item arrived damaged, or the seller never dispatched it..."
               className="w-full px-3 py-2 border border-border-main rounded-lg text-sm focus:ring-2 focus:ring-danger-500 outline-none resize-none disabled:opacity-60"
             />
             <p className="text-[11px] text-neutral-400 mt-1">
-              Minimum 20 characters.
+              Minimum 10 characters ({complaint.length}/2000).
             </p>
           </div>
 
@@ -160,7 +190,7 @@ export default function RaiseDisputeModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 className="hidden"
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
@@ -194,7 +224,7 @@ export default function RaiseDisputeModal({
             </button>
             <button
               onClick={handleSubmit}
-              disabled={isSubmitting || complaint.trim().length < 20}
+              disabled={isSubmitting || complaint.trim().length < 10}
               className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 sm:px-5 py-2.5 bg-danger-600 hover:bg-danger-700 text-text-inverse text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (

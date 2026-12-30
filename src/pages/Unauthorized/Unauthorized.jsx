@@ -1,6 +1,7 @@
 import PageTitle from "../../components/PageTitle";
 import { Link, useNavigate } from "react-router-dom";
 import { ShieldOff, Home, ArrowLeft, LogIn } from "lucide-react";
+import { getDashboardPath } from "../../utils/roles";
 
 function safeParseRoles() {
   try {
@@ -17,15 +18,7 @@ export default function Unauthorized() {
   const token = localStorage.getItem("token");
   const roles = safeParseRoles();
   const primaryRole = roles[0];
-
-  const dashboardLink =
-    primaryRole === "Admin"
-      ? "/admin/dashboard"
-      : primaryRole === "Seller"
-        ? "/seller/dashboard"
-        : primaryRole === "Buyer"
-          ? "/buyer/dashboard"
-          : null;
+  const dashboardLink = roles.length > 0 ? getDashboardPath(roles) : null;
 
   const handleGoBack = () => {
     // If we landed here via a redirect, going "back" can re-trigger the same

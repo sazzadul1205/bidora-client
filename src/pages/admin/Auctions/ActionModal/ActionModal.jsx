@@ -1,36 +1,68 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { X, Loader2 } from "lucide-react";
 import { toast } from "../../../../utils/toast";
+
+const toLocalDateTimeInput = (value) => {
+  if (!value) {
+    return "";
+  }
+  const str = String(value);
+  const hasTz = str.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(str);
+  const d = new Date(hasTz ? str : `${str}Z`);
+  if (isNaN(d.getTime())) {
+    return "";
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 export default function ActionModal({ selected, action, onClose, onSubmit }) {
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm();
+
+  useEffect(() => {
+    if (!selected) {
+      return;
+    }
+    if (action === "configure") {
+      reset({
+        startTime: toLocalDateTimeInput(selected.startTime),
+        endTime: toLocalDateTimeInput(selected.endTime),
+        reason: "",
+      });
+    } else {
+      reset({ startTime: "", endTime: "", reason: "" });
+    }
+  }, [selected, action, reset]);
 
   const minStartDateTime = (() => {
     const d = new Date();
     d.setSeconds(0, 0);
-    return d.toISOString().slice(0, 16);
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   })();
 
-  const handleFormSubmit = (data) => {
+  const handleFormSubmit = async (data) => {
     if (action === "configure") {
       const startMs = new Date(data.startTime).getTime();
       const endMs = new Date(data.endTime).getTime();
       const diffMs = endMs - startMs;
       const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
       if (diffMs < threeDaysMs) {
-        return toast.error(
-          "End time must be at least 3 days after the start time.",
-        );
+        toast.error("End time must be at least 3 days after the start time.");
+        return;
       }
       if (endMs <= startMs) {
-        return toast.error("End time must be after the start time.");
+        toast.error("End time must be after the start time.");
+        return;
       }
     }
-    onSubmit(data);
+    return await onSubmit(data);
   };
 
   if (!selected) {

@@ -33,6 +33,24 @@ export default function Auctions() {
     return () => clearTimeout(t);
   }, [searchTerm]);
 
+  // Fetch categories once
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const catRes = await getCategories({ pageSize: 100 });
+        if (mounted) {
+          setCategories(catRes.data.data || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch categories:", err);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   // Fetch data
   useEffect(() => {
     let mounted = true;
@@ -49,16 +67,13 @@ export default function Auctions() {
           backendFilter = "Ended";
         }
 
-        const [aucRes, catRes] = await Promise.all([
-          getAuctions({
-            page,
-            pageSize,
-            search: debouncedSearch || undefined,
-            filter: backendFilter,
-            categoryId: activeCategory ? Number(activeCategory) : undefined,
-          }),
-          getCategories(),
-        ]);
+        const aucRes = await getAuctions({
+          page,
+          pageSize,
+          search: debouncedSearch || undefined,
+          filter: backendFilter,
+          categoryId: activeCategory ? Number(activeCategory) : undefined,
+        });
 
         if (!mounted) {
           return;
@@ -66,7 +81,6 @@ export default function Auctions() {
 
         setAuctions(aucRes.data.data || []);
         setTotalCount(aucRes.data.pagination?.totalCount || 0);
-        setCategories(catRes.data.data || []);
       } catch (err) {
         console.error("Failed to fetch auctions:", err);
       } finally {

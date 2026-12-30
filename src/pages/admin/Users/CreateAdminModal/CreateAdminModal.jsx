@@ -16,8 +16,9 @@ export default function CreateAdminModal({ onClose, onSubmit }) {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
-  } = useForm({ defaultValues: { role: "Admin" } });
+  } = useForm({ defaultValues: { role: callerIsSuperAdmin ? "Admin" : "" } });
   const [roles, setRoles] = useState([]);
   const [loadingRoles, setLoadingRoles] = useState(true);
 
@@ -40,9 +41,15 @@ export default function CreateAdminModal({ onClose, onSubmit }) {
           return true;
         });
         setRoles(filtered);
+        if (filtered.length > 0) {
+          setValue("role", filtered[0].name, { shouldValidate: true });
+        } else {
+          setValue("role", "", { shouldValidate: true });
+        }
       } catch {
         if (!cancelled) {
           setRoles([]);
+          setValue("role", "");
         }
       } finally {
         if (!cancelled) {
@@ -53,7 +60,7 @@ export default function CreateAdminModal({ onClose, onSubmit }) {
     return () => {
       cancelled = true;
     };
-  }, [callerIsSuperAdmin]);
+  }, [callerIsSuperAdmin, setValue]);
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
@@ -142,7 +149,7 @@ export default function CreateAdminModal({ onClose, onSubmit }) {
                 className={`w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-neutral-500 outline-none text-sm bg-surface ${errors.role ? "border-danger-500" : "border-border-main"}`}
               >
                 {roles.length === 0 ? (
-                  <option value="Admin">Admin</option>
+                  <option value="">No assignable staff roles available</option>
                 ) : (
                   roles.map((r) => (
                     <option key={r.id} value={r.name}>

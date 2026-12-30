@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { getCurrentUser, logout } from "../../services/authApi";
+import { getDashboardPath as resolveDashboardPath } from "../../utils/roles";
 import { getMyWallet } from "../../services/buyerApi";
 import { Wallet, LogOut, LayoutDashboard, Menu, X } from "lucide-react";
 
@@ -113,26 +114,19 @@ function Navbar() {
 
   const closeMenu = () => setIsMobileMenuOpen(false);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setUser(null);
     setWalletBalance(null);
     setIsMobileMenuOpen(false);
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   const getDashboardPath = () => {
     if (!user) {
       return "/login";
     }
-    const role = user?.account?.roles?.[0];
-    if (role === "Admin") {
-      return "/admin/dashboard";
-    }
-    if (role === "Seller") {
-      return "/seller/dashboard";
-    }
-    return "/buyer/dashboard";
+    return resolveDashboardPath(user?.account?.roles || []);
   };
 
   const role = user?.account?.roles?.[0];
@@ -330,13 +324,15 @@ function Navbar() {
                 >
                   Dashboard
                 </Link>
-                <Link
-                  to="/wallet"
-                  className="block px-4 py-3 rounded-lg text-base font-medium text-text-main hover:bg-neutral-50"
-                  onClick={closeMenu}
-                >
-                  My Wallet
-                </Link>
+                {(role === "Buyer" || role === "Seller") && (
+                  <Link
+                    to="/wallet"
+                    className="block px-4 py-3 rounded-lg text-base font-medium text-text-main hover:bg-neutral-50"
+                    onClick={closeMenu}
+                  >
+                    My Wallet
+                  </Link>
+                )}
                 <button
                   onClick={handleLogout}
                   className="w-full text-left px-4 py-3 rounded-lg text-base font-medium text-danger-600 hover:bg-danger-50 transition-colors"

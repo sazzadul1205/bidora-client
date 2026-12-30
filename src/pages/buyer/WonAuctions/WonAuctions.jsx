@@ -48,6 +48,13 @@ export default function WonAuctions() {
   const [dispatchViewTarget, setDispatchViewTarget] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
 
   const fetchWonAuctions = useCallback(async (isRefresh = false) => {
     if (isRefresh) {setRefreshing(true);} else {setLoading(true);}
@@ -55,7 +62,7 @@ export default function WonAuctions() {
       const res = await getWonAuctions({
         page,
         pageSize,
-        search: searchTerm,
+        search: debouncedSearch || undefined,
         filter: filterStatus !== "All" ? filterStatus : undefined,
       });
       const payload = res.data.data || {};
@@ -80,8 +87,9 @@ export default function WonAuctions() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setHasLoaded(true);
     }
-  }, [page, pageSize, searchTerm, filterStatus]);
+  }, [page, pageSize, debouncedSearch, filterStatus]);
 
   useEffect(() => {
     fetchWonAuctions();
@@ -134,14 +142,16 @@ export default function WonAuctions() {
       : auctions
           .filter(
             (a) =>
-              a.paymentStatus === "Paid" || a.paymentStatus === "Completed",
+              a.paymentStatus === "Paid" ||
+              a.paymentStatus === "Dispatched" ||
+              a.paymentStatus === "Completed",
           )
           .reduce((sum, a) => sum + (a.winningAmount || 0), 0);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const safePage = Math.min(page, totalPages);
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 sm:mb-6">
@@ -417,8 +427,7 @@ export default function WonAuctions() {
                       </td>
                       <td className="px-4 sm:px-6 py-3 sm:py-4 text-right">
                         <div className="flex flex-col items-end gap-1.5 sm:gap-2">
-                          {(a.paymentStatus === "AwaitingPayment" ||
-                            a.paymentStatus === "PaymentOverdue") && (
+                          {a.paymentStatus === "AwaitingPayment" && (
                             <button
                               onClick={() => handlePay(a.saleId)}
                               className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors shadow-sm w-full"

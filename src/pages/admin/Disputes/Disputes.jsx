@@ -33,14 +33,21 @@ export default function Disputes() {
   const [viewDetailsTarget, setViewDetailsTarget] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Open");
   const [openCount, setOpenCount] = useState(0);
   const [reviewingCount, setReviewingCount] = useState(0);
   const [resolvedCount, setResolvedCount] = useState(0);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
 
   const fetchDisputes = useCallback(async (isRefresh = false) => {
     if (isRefresh) {setRefreshing(true);} else {setLoading(true);}
@@ -48,7 +55,7 @@ export default function Disputes() {
       const res = await getAllDisputes({
         page,
         pageSize,
-        search: searchTerm,
+        search: debouncedSearch || undefined,
         filter: activeTab !== "All" ? activeTab : undefined,
       });
       const payload = res.data.data || res.data || [];
@@ -70,8 +77,9 @@ export default function Disputes() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setHasLoaded(true);
     }
-  }, [page, pageSize, searchTerm, activeTab]);
+  }, [page, pageSize, debouncedSearch, activeTab]);
 
   useEffect(() => {
     fetchDisputes();
@@ -136,7 +144,7 @@ export default function Disputes() {
   const safePage = Math.min(page, totalPages);
   const pageItems = disputes;
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
@@ -232,7 +240,7 @@ export default function Disputes() {
         <div className="bg-surface rounded-xl border border-border-main shadow-sm overflow-hidden">
           <div className="p-4 border-b border-border-main bg-neutral-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-              {["Open", "UnderReview", "Resolved", "All"].map((tab) => (
+              {["Open", "UnderReview", "Resolved", "Rejected", "All"].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => handleTabChange(tab)}
@@ -305,7 +313,7 @@ export default function Disputes() {
                         <div className="flex flex-col gap-2">
                           <div className="flex items-center gap-2 text-xs">
                               <span className="font-semibold text-neutral-800">
-                                {d.raisedByRole || d.raisedByName}
+                                {d.raisedByName || d.raisedByRole}
                               </span>
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${d.raisedByRole === "Buyer"
@@ -321,7 +329,7 @@ export default function Disputes() {
                               raised against
                             </span>
                               <span className="font-semibold text-neutral-800">
-                                {d.againstRole || d.againstName}
+                                {d.againstName || d.againstRole}
                               </span>
                           </div>
                           <p className="text-xs text-text-muted line-clamp-1 italic">
@@ -344,6 +352,11 @@ export default function Disputes() {
                         {d.status === "Resolved" && (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-success-50 text-success-700 border border-success-200">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Resolved
+                          </span>
+                        )}
+                        {d.status === "Rejected" && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-neutral-100 text-neutral-700 border border-border-main">
+                            <AlertTriangle className="w-3.5 h-3.5" /> Rejected
                           </span>
                         )}
                       </td>
@@ -377,7 +390,7 @@ export default function Disputes() {
                             </div>
                           )}
 
-                          {d.status === "Resolved" && (
+                          {(d.status === "Resolved" || d.status === "Rejected") && (
                             <button
                               onClick={() => setViewDetailsTarget(d)}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-text-main bg-neutral-100 hover:bg-neutral-200 border border-border-main rounded-lg transition-colors"

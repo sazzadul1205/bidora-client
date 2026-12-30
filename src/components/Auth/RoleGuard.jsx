@@ -1,4 +1,4 @@
-﻿import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useOutletContext } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { getCurrentUser } from "../../services/authApi";
 import AuctionLoader from "../AuctionLoader";
@@ -8,6 +8,7 @@ export default function RoleGuard({
   allowStaff = false,
   children,
 }) {
+  const outletContext = useOutletContext();
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -85,5 +86,5 @@ export default function RoleGuard({
     return <Navigate to="/unauthorized" replace />;
   }
 
-  return children ?? <Outlet />;
+  return children ?? <Outlet context={outletContext} />;
 }

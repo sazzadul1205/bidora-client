@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
   CheckCircle2,
@@ -17,11 +18,21 @@ export default function ReviewModal({
   submitting,
   readOnly = false,
 }) {
-  const { register, handleSubmit, control } = useForm({
-    defaultValues: { status: "Approved" },
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm({
+    defaultValues: { status: "Approved", reason: "" },
   });
 
   const actionStatus = useWatch({ control, name: "status" });
+
+  useEffect(() => {
+    reset({ status: "Approved", reason: "" });
+  }, [selected, reset]);
 
   const formatDate = (dateString) => {
     if (!dateString) {
@@ -243,8 +254,13 @@ export default function ReviewModal({
                       required: "Reason is required for rejection.",
                     })}
                     placeholder="Explain why this deposit was rejected..."
-                    className="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none h-20 text-sm"
+                    className={`w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none h-20 text-sm ${errors.reason ? "border-red-500" : "border-gray-300"}`}
                   />
+                  {errors.reason && (
+                    <p className="text-xs text-red-600 mt-1">
+                      {errors.reason.message}
+                    </p>
+                  )}
                 </div>
               )}
 

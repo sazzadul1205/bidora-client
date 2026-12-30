@@ -504,9 +504,10 @@ export default function MyProducts() {
                             </button>
                           )}
 
-                          {p.approvalStatus === "Approved" &&
-                            p.auctionStatus === "Completed" &&
-                            p.auctionBidCount === 0 && (
+                          {(p.canResetForReAuction ||
+                            (p.approvalStatus === "Approved" &&
+                              p.auctionStatus === "Completed" &&
+                              p.auctionBidCount === 0)) && (
                               <button
                                 onClick={() => handleResetForReAuction(p.id)}
                                 title="Reset for Re-Auction"

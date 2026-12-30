@@ -243,7 +243,7 @@ export default function AdminTransactions() {
                           <tr key={t.id} className="hover:bg-neutral-50/80 transition-colors">
                             <td className="px-6 py-4">
                               <div>
-                                <p className="font-semibold text-text-main">{t.userName}</p>
+                                <p className="font-semibold text-text-main">{t.userName || "Platform"}</p>
                                 <p className="text-xs text-text-muted">{t.userEmail}</p>
                               </div>
                             </td>

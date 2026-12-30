@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { updateProfile } from "../../../../services/authApi";
 import { toast } from "../../../../utils/toast";
+import { imageUrl } from "../../../../utils/image";
+import { isStaffRoles } from "../../../../utils/roles";
 import {
   Save,
   UploadCloud,
@@ -20,9 +22,7 @@ function NidDropzone({ label, file, existingUrl, onFileChange, disabled }) {
   const objectUrlRef = useRef(null);
   const inputRef = useRef(null);
 
-  const savedImageUrl = existingUrl
-    ? `${import.meta.env.VITE_API_BASE_URL.replace("/api", "")}${existingUrl}`
-    : null;
+  const savedImageUrl = existingUrl ? imageUrl(existingUrl) : null;
 
   useEffect(() => {
     return () => {
@@ -203,8 +203,9 @@ export default function ProfileTab({ userData, refreshUser }) {
   const [backNidFile, setBackNidFile] = useState(null);
   const profile = userData?.profile || {};
 
-  const role = userData?.account?.roles?.[0];
-  const isAdmin = role === "Admin";
+  const roles = userData?.account?.roles || [];
+  const role = roles[0];
+  const isAdmin = isStaffRoles(roles);
 
   const verificationStatus = profile.verificationStatus || "NotSubmitted";
 
@@ -229,7 +230,7 @@ export default function ProfileTab({ userData, refreshUser }) {
   });
 
   const onSubmit = async (data) => {
-    if (isLocked) {
+    if (isLocked && !isAdmin) {
       return;
     }
     try {
@@ -347,9 +348,16 @@ export default function ProfileTab({ userData, refreshUser }) {
               <input
                 type="tel"
                 disabled={isLocked}
-                {...register("phoneNumber")}
+                {...register("phoneNumber", {
+                  maxLength: { value: 20, message: "Max 20 characters." },
+                })}
                 className={`w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 ${isLocked ? "bg-gray-50 text-gray-500 cursor-not-allowed" : ""}`}
               />
+              {errors.phoneNumber && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.phoneNumber.message}
+                </p>
+              )}
             </div>
           )}
 
@@ -364,10 +372,17 @@ export default function ProfileTab({ userData, refreshUser }) {
               <input
                 type="text"
                 disabled={isLocked || isAccepted}
-                {...register("nationalId")}
+                {...register("nationalId", {
+                  maxLength: { value: 50, message: "Max 50 characters." },
+                })}
                 autoComplete="off"
                 className={`w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 ${isLocked || isAccepted ? "bg-gray-50 text-gray-500 cursor-not-allowed" : ""}`}
               />
+              {errors.nationalId && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.nationalId.message}
+                </p>
+              )}
             </div>
           )}
 
@@ -379,9 +394,16 @@ export default function ProfileTab({ userData, refreshUser }) {
               <input
                 type="text"
                 disabled={isLocked}
-                {...register("city")}
+                {...register("city", {
+                  maxLength: { value: 100, message: "Max 100 characters." },
+                })}
                 className={`w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 ${isLocked ? "bg-gray-50 text-gray-500 cursor-not-allowed" : ""}`}
               />
+              {errors.city && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.city.message}
+                </p>
+              )}
             </div>
           )}
 
@@ -393,9 +415,16 @@ export default function ProfileTab({ userData, refreshUser }) {
               <textarea
                 rows={3}
                 disabled={isLocked}
-                {...register("address")}
+                {...register("address", {
+                  maxLength: { value: 300, message: "Max 300 characters." },
+                })}
                 className={`w-full resize-y rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 ${isLocked ? "bg-gray-50 text-gray-500 cursor-not-allowed" : ""}`}
               />
+              {errors.address && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.address.message}
+                </p>
+              )}
             </div>
           )}
         </div>

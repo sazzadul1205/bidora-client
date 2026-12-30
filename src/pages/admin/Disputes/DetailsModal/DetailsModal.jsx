@@ -14,12 +14,34 @@ import MessageThread from "../../../../components/DisputeMessageThread/MessageTh
 
 export default function DetailsModal({ target, onClose }) {
   const [details, setDetails] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!target) { return; }
+    setDetails(null);
+    setError("");
+    if (!target) {
+      return;
+    }
+    let cancelled = false;
     getDisputeById(target.id)
-      .then((res) => setDetails(res.data.data))
-      .catch(console.error);
+      .then((res) => {
+        if (!cancelled) {
+          setDetails(res.data.data);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) {
+          return;
+        }
+        if (err?.response?.status === 403) {
+          setError("This dispute is assigned to another admin.");
+        } else {
+          setError("Failed to load dispute details.");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [target]);
 
   if (!target) {
@@ -68,7 +90,7 @@ export default function DetailsModal({ target, onClose }) {
                   </div>
                   <div>
                     <p className="font-bold text-text-main">
-                      {target.raisedByRole || target.raisedByName}
+                      {target.raisedByName || target.raisedByRole}
                     </p>
                     <span
                       className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${target.raisedByRole === "Buyer"
@@ -95,7 +117,7 @@ export default function DetailsModal({ target, onClose }) {
                   </div>
                   <div>
                     <p className="font-bold text-text-main">
-                      {target.againstRole || target.againstName}
+                      {target.againstName || target.againstRole}
                     </p>
                     <span
                       className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${target.againstRole === "Buyer"
@@ -142,7 +164,7 @@ export default function DetailsModal({ target, onClose }) {
             </div>
           )}
 
-          {target.status === "Resolved" && (
+          {(target.status === "Resolved" || target.status === "Rejected") && (
             <div>
               <h3 className="text-sm font-bold text-text-main flex items-center gap-2 mb-3">
                 <ShieldAlert className="w-4 h-4 text-success-600" /> Admin
@@ -198,6 +220,12 @@ export default function DetailsModal({ target, onClose }) {
                   {target.penalty.againstUserId}
                 </span>
               </p>
+            </div>
+          )}
+
+          {error && (
+            <div className="p-3.5 rounded-xl bg-danger-50 border border-danger-200 text-sm text-danger-700">
+              {error}
             </div>
           )}
 

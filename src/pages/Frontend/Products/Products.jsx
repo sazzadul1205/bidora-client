@@ -128,7 +128,13 @@ export default function Home() {
   }, []);
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
 
   const scrollRef = useRef(null);
   const isDown = useRef(false);
@@ -167,22 +173,37 @@ export default function Home() {
     }
   };
 
+  // Fetch categories once
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const catRes = await getCategories({ pageSize: 100 });
+        if (mounted) {
+          setCategories(catRes.data.data || []);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const params = {};
-        if (searchTerm.trim()) {
-          params.search = searchTerm.trim();
+        if (debouncedSearch) {
+          params.search = debouncedSearch;
         }
         if (selectedCategory) {
           params.categoryId = Number(selectedCategory);
         }
 
-        const [homeRes, catRes] = await Promise.all([
-          getHomeAuctions(params),
-          getCategories(),
-        ]);
+        const homeRes = await getHomeAuctions(params);
         if (!mounted) {
           return;
         }
@@ -191,7 +212,6 @@ export default function Home() {
         setBannerAuction(home.banner || null);
         setActiveAuctions(home.active || []);
         setUpcomingAuctions(home.upcoming || []);
-        setCategories(catRes.data.data || []);
       } catch (err) {
         console.error(err);
       } finally {
@@ -203,7 +223,7 @@ export default function Home() {
     return () => {
       mounted = false;
     };
-  }, [searchTerm, selectedCategory]);
+  }, [debouncedSearch, selectedCategory]);
 
   const getEffectiveStatus = (a) => {
     if (!a) {
@@ -332,7 +352,7 @@ export default function Home() {
                       </span>
                     </>
                   )}
-                  {heroEffectiveStatus !== "Active" &&
+                  {heroEffectiveStatus === "Upcoming" &&
                     heroAuction.startTime && (
                       <>
                         Starts in{" "}
@@ -341,10 +361,14 @@ export default function Home() {
                         </span>
                       </>
                     )}
-                  {heroEffectiveStatus !== "Active" &&
+                  {heroEffectiveStatus === "Upcoming" &&
                     !heroAuction.startTime && (
                       <>Schedule pending — check back soon.</>
                     )}
+                  {(heroEffectiveStatus === "Completed" ||
+                    heroEffectiveStatus === "Cancelled") && (
+                    <>Auction ended.</>
+                  )}
                 </div>
               </Link>
             </div>

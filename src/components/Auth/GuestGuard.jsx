@@ -1,4 +1,5 @@
 import { Navigate } from "react-router-dom";
+import { getDashboardPath } from "../../utils/roles";
 
 function isTokenExpired(token) {
   try {
@@ -23,6 +24,7 @@ export default function GuestGuard({ children }) {
   // Token present but expired / malformed → clear and let them in
   if (isTokenExpired(token)) {
     localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
     localStorage.removeItem("roles");
     localStorage.removeItem("tokenExpiresInMinutes");
     localStorage.removeItem("profileSetupRequired");
@@ -36,16 +38,8 @@ export default function GuestGuard({ children }) {
     roles = [];
   }
 
-  const primaryRole = roles[0];
-
-  if (primaryRole === "Admin") {
-    return <Navigate to="/admin/dashboard" replace />;
-  }
-  if (primaryRole === "Seller") {
-    return <Navigate to="/seller/dashboard" replace />;
-  }
-  if (primaryRole === "Buyer") {
-    return <Navigate to="/buyer/dashboard" replace />;
+  if (Array.isArray(roles) && roles.length > 0) {
+    return <Navigate to={getDashboardPath(roles)} replace />;
   }
 
   // Authenticated but has no application role: onboarding is incomplete.
@@ -56,6 +50,7 @@ export default function GuestGuard({ children }) {
 
   // Token exists but no role info → stale, clear and let them log in fresh
   localStorage.removeItem("token");
+  localStorage.removeItem("refreshToken");
   localStorage.removeItem("roles");
   localStorage.removeItem("tokenExpiresInMinutes");
   localStorage.removeItem("profileSetupRequired");

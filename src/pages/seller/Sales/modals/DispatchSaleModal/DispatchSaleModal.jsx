@@ -107,7 +107,7 @@ export default function DispatchSaleModal({ target, onClose, onSuccess }) {
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
             <p>
               Please dispatch the item within <strong>5 days</strong> of
-              payment. The buyer has 3 days to confirm receipt after dispatch.
+              payment. The buyer has 10 days to confirm receipt after dispatch.
             </p>
           </div>
 
@@ -165,7 +165,7 @@ export default function DispatchSaleModal({ target, onClose, onSuccess }) {
               <input
                 ref={trackingInputRef}
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 className="hidden"
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />

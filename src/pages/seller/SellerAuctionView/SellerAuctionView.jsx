@@ -28,9 +28,11 @@ export default function SellerAuctionView() {
   const [bids, setBids] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
 
   const fetchData = useCallback(async (isRefresh = false) => {
     if (isRefresh) {setRefreshing(true);} else {setLoading(true);}
+    setError("");
     try {
       const aucRes = await getAuctionByIdForSeller(id);
       const auctionData = aucRes.data.data;
@@ -48,10 +50,13 @@ export default function SellerAuctionView() {
     } catch (err) {
       const status = err.response?.status;
       if (status === 404) {
+        setError("Auction not found or you are not the seller.");
         toast.error("Auction not found or you are not the seller.");
       } else if (status === 401) {
+        setError("Please log in to view this auction.");
         toast.error("Please log in.");
       } else {
+        setError("Failed to load auction details.");
         toast.error("Failed to load auction details.");
       }
     } finally {
@@ -64,8 +69,29 @@ export default function SellerAuctionView() {
     fetchData();
   }, [fetchData]);
 
-  if (loading || !auction) {
+  if (loading) {
     return <AuctionLoader />;
+  }
+
+  if (error || !auction) {
+    return (
+      <div className="max-w-xl mx-auto py-16 px-4 text-center">
+        <PageTitle title="Auction Unavailable" />
+        <AlertTriangle className="w-10 h-10 text-danger-500 mx-auto mb-3" />
+        <h2 className="text-lg font-bold text-text-main mb-1">
+          Unable to load auction
+        </h2>
+        <p className="text-sm text-text-muted mb-6">
+          {error || "This auction could not be found."}
+        </p>
+        <Link
+          to="/seller/products"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-text-inverse text-sm font-semibold rounded-lg hover:bg-primary-700"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to My Products
+        </Link>
+      </div>
+    );
   }
 
   const isLive = auction.status === "Active";
@@ -121,7 +147,13 @@ export default function SellerAuctionView() {
               <div className="bg-orange-50 text-orange-800 px-3 sm:px-4 py-2 sm:py-3 rounded-xl border border-orange-100 text-xs sm:text-sm w-full md:w-auto">
                 <p className="font-semibold">Waiting to go live.</p>
                 <p className="text-orange-600 text-xs mt-1">
-                  Starts in: <Countdown targetDate={auction.startTime} />
+                  {auction.startTime ? (
+                    <>
+                      Starts in: <Countdown targetDate={auction.startTime} />
+                    </>
+                  ) : (
+                    "Not scheduled yet"
+                  )}
                 </p>
               </div>
             )}

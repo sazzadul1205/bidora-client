@@ -16,6 +16,7 @@ import {
 import { Skeleton } from "../../../components/Skeleton";
 import { formatCurrency as formatMoney } from "../../../utils/currency";
 import RefreshButton from "../../../components/RefreshButton";
+import { toast } from "../../../utils/toast";
 
 export default function AdminDashboard() {
   const [data, setData] = useState(null);
@@ -29,6 +30,7 @@ export default function AdminDashboard() {
       setData(res.data.data);
     } catch (err) {
       console.error("Failed to load dashboard", err);
+      toast.errorFrom(err, "Failed to load dashboard.");
     } finally {
       setLoading(false);
       setRefreshing(false);

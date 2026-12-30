@@ -3,6 +3,7 @@ import { Send, ImagePlus, X, Loader2 } from "lucide-react";
 import { toast } from "../../utils/toast";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BODY_CHARS = 2000;
 
 export default function MessageComposer({
@@ -23,8 +24,8 @@ export default function MessageComposer({
     if (!f) {
       return;
     }
-    if (!f.type.startsWith("image/")) {
-      toast.error("Please select an image file.");
+    if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
+      toast.error("Only JPG, PNG, and WEBP images are allowed.");
       if (fileRef.current) {
         fileRef.current.value = "";
       }
@@ -110,7 +111,7 @@ export default function MessageComposer({
         <input
           type="file"
           ref={fileRef}
-          accept="image/*"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           className="hidden"
           onChange={handleFile}
         />

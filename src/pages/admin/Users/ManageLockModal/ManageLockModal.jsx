@@ -20,7 +20,12 @@ function ManageLockModalContent({
   getLockInfo,
   initialAction,
 }) {
-  const { register, handleSubmit, control } = useForm({
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm({
     defaultValues: { action: initialAction || "unlock", durationMinutes: "" },
   });
   const lockAction = useWatch({ control, name: "action" });
@@ -135,11 +140,17 @@ function ManageLockModalContent({
               <input
                 type="number"
                 {...register("durationMinutes", {
-                  required: lockAction === "temporary",
+                  required: lockAction === "temporary" ? "Duration is required" : false,
+                  min: { value: 1, message: "Must be at least 1 minute" },
                 })}
-                className="w-full border border-border-main p-2.5 rounded-lg focus:ring-2 focus:ring-warning-500 outline-none text-sm"
+                className={`w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-warning-500 outline-none text-sm ${errors.durationMinutes ? "border-danger-500" : "border-border-main"}`}
                 placeholder="e.g. 60 for 1 hour"
               />
+              {errors.durationMinutes && (
+                <p className="text-xs text-danger-600 mt-1">
+                  {errors.durationMinutes.message}
+                </p>
+              )}
             </div>
           )}
 

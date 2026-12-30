@@ -205,7 +205,7 @@ export default function CreateProduct() {
   const fetchCategories = useCallback(async (isRefresh = false) => {
     if (isRefresh) {setCatLoading(true);}
     try {
-      const res = await getCategories();
+      const res = await getCategories({ pageSize: 100 });
       setCategories(res.data.data);
     } catch {
       toast.error("Failed to load categories.");

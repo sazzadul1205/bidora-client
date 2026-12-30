@@ -6,6 +6,7 @@ import { TrendingUp, Package, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { login, googleLogin } from "../../../services/authApi";
 import { GoogleLogin } from "@react-oauth/google";
 import { getErrorMessage } from "../../../utils/apiError";
+import { getDashboardPath } from "../../../utils/roles";
 
 function Login() {
   const navigate = useNavigate();
@@ -20,16 +21,6 @@ function Login() {
     formState: { errors, isSubmitting },
   } = useForm();
 
-  const getDashboardPath = (role) => {
-    if (role === "Admin") {
-      return "/admin/dashboard";
-    }
-    if (role === "Seller") {
-      return "/seller/dashboard";
-    }
-    return "/buyer/dashboard";
-  };
-
   const onSubmit = async (data) => {
     setServerError("");
     try {
@@ -42,8 +33,7 @@ function Login() {
         return;
       }
 
-      const role = resData.roles?.[0];
-      navigate(getDashboardPath(role));
+      navigate(getDashboardPath(resData.roles || []));
     } catch (err) {
       setServerError(
         getErrorMessage(err, "Invalid email or password. Please try again."),
@@ -187,12 +177,6 @@ function Login() {
                     />
                     <span className="text-sm text-text-main">Remember me</span>
                   </label>
-                  <Link
-                    to="/forgot-password"
-                    className="text-sm text-primary-600 hover:underline"
-                  >
-                    Forgot password?
-                  </Link>
                 </div>
 
                 <button
@@ -204,7 +188,22 @@ function Login() {
                 </button>
               </form>
       <div className="mt-4">
-        <GoogleLogin onSuccess={async (res) => { try { const r = await googleLogin(res.credential); const data = r.data?.data || {}; if (data.profileSetupRequired) navigate("/setup-profile"); else navigate(getDashboardPath((data.roles || [])[0])); } catch (e) { setServerError("Google login failed"); } }} onError={() => setServerError("Google login failed")} />
+        <GoogleLogin
+          onSuccess={async (res) => {
+            try {
+              const r = await googleLogin(res.credential);
+              const data = r.data?.data || {};
+              if (data.profileSetupRequired) {
+                navigate("/setup-profile");
+              } else {
+                navigate(getDashboardPath(data.roles || []));
+              }
+            } catch (_e) {
+              setServerError("Google login failed");
+            }
+          }}
+          onError={() => setServerError("Google login failed")}
+        />
       </div>
 
               <div className="mt-6 text-center text-sm text-text-muted">

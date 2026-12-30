@@ -19,11 +19,22 @@ export default function ResolveModal({
   onSubmit,
   submitting,
 }) {
-  const { register, handleSubmit, control, setValue } = useForm({
-    defaultValues: { faultType: "Buyer", applyPenalty: "false" },
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm({
+    defaultValues: { faultType: "Buyer", applyPenalty: "false", adminDecision: "" },
   });
   const applyPenalty = useWatch({ control, name: "applyPenalty" });
   const faultType = useWatch({ control, name: "faultType" });
+
+  useEffect(() => {
+    reset({ faultType: "Buyer", applyPenalty: "false", adminDecision: "" });
+  }, [selected, reset]);
 
   useEffect(() => {
     if (faultType === "System") {
@@ -160,8 +171,13 @@ export default function ResolveModal({
                   },
                 })}
                 placeholder="Explain the resolution outcome clearly..."
-                className="w-full border border-border-main p-3 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none h-24 resize-none text-sm"
+                className={`w-full border p-3 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none h-24 resize-none text-sm ${errors.adminDecision ? "border-danger-500" : "border-border-main"}`}
               />
+              {errors.adminDecision && (
+                <p className="text-xs text-danger-600 mt-1">
+                  {errors.adminDecision.message}
+                </p>
+              )}
             </div>
 
             <div

@@ -73,8 +73,8 @@ function AuthenticatedLayout() {
         // Only force logout on authentication failure.
         const status = err?.response?.status;
         if (status === 401 || status === 403) {
-          logout();
-          navigate("/login");
+          await logout();
+          navigate("/login", { replace: true });
         } else {
           console.warn("Auth check skipped due to network:", err?.message);
         }
@@ -106,9 +106,9 @@ function AuthenticatedLayout() {
 
   const closeSidebar = () => setSidebarOpen(false);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
   };
 
   const navLinkClass = ({ isActive }) =>

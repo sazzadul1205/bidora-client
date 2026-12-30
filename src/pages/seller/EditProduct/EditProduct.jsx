@@ -290,7 +290,7 @@ export default function EditProduct() {
     if (isRefresh) {setRefreshing(true);} else {setLoading(true);}
     try {
       const [catRes, prodRes] = await Promise.all([
-        getCategories(),
+        getCategories({ pageSize: 100 }),
         getMyProductById(id),
       ]);
       setCategories(catRes.data.data);

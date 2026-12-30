@@ -16,6 +16,7 @@ import { Skeleton } from "../../../components/Skeleton";
 import Pagination from "../../../components/Pagination/Pagination";
 import { formatDateTime } from "../../../utils/date";
 import RefreshButton from "../../../components/RefreshButton";
+import { toast } from "../../../utils/toast";
 
 export default function PlatformWallet() {
   const [data, setData] = useState(null);
@@ -34,7 +35,7 @@ export default function PlatformWallet() {
   }, [searchTerm]);
 
   const fetchWallet = useCallback(async (isRefresh = false) => {
-    if (isRefresh) {setRefreshing(true);} else if (!data) {setLoading(true);} else {setLoading(true);}
+    if (isRefresh) {setRefreshing(true);} else {setLoading(true);}
     try {
       const res = await adminApi.getPlatformWallet({
         page,
@@ -52,11 +53,12 @@ export default function PlatformWallet() {
       setTotalTx(d.transactions?.pagination?.totalCount || 0);
     } catch (e) {
       console.error(e);
+      toast.errorFrom(e, "Failed to load platform wallet.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [page, pageSize, debouncedSearch, filterType, data]);
+  }, [page, pageSize, debouncedSearch, filterType]);
 
   useEffect(() => {
     fetchWallet();
@@ -110,7 +112,7 @@ export default function PlatformWallet() {
     total: 0,
   };
   const balance = Math.max(0, wallet?.balance ?? wallet?.Balance ?? 0);
-  const tabTypes = ["All", "Penalty", "Commission"];
+  const tabTypes = ["All", "Credit", "Penalty", "Commission"];
 
   const getTxStyle = (type) => {
     switch (type) {
@@ -121,8 +123,13 @@ export default function PlatformWallet() {
           icon: ArrowUpRight,
           sign: "+",
         };
-      case "Debit":
       case "Penalty":
+        return {
+          color: "text-success-700 bg-success-50 border-success-200",
+          icon: ArrowUpRight,
+          sign: "+",
+        };
+      case "Debit":
         return {
           color: "text-danger-700 bg-danger-50 border-danger-200",
           icon: ArrowDownRight,

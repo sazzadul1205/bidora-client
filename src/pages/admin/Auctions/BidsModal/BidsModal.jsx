@@ -2,7 +2,7 @@ import { X, Gavel, ArrowUp, Users } from "lucide-react";
 import { SkeletonRow } from "../../../../components/Skeleton";
 
 export default function BidsModal({ bidsData, bidsLoading, onClose }) {
-  if (!bidsData) {
+  if (!bidsLoading && !bidsData) {
     return null;
   }
 
@@ -21,7 +21,7 @@ export default function BidsModal({ bidsData, bidsLoading, onClose }) {
               <Gavel className="w-5 h-5 text-accent-600" /> Auction Bids
             </h2>
             <p className="text-xs text-text-muted mt-0.5 truncate max-w-68">
-              {bidsData.productTitle}
+              {bidsData?.productTitle || "Loading..."}
             </p>
           </div>
           <button
@@ -36,22 +36,22 @@ export default function BidsModal({ bidsData, bidsLoading, onClose }) {
           <div>
             <p className="text-xs text-text-muted">Status</p>
             <p
-              className={`text-sm font-bold ${bidsData.auctionStatus === "Active" ? "text-success-700" : "text-neutral-700"}`}
+              className={`text-sm font-bold ${bidsData?.auctionStatus === "Active" ? "text-success-700" : "text-neutral-700"}`}
             >
-              {bidsData.auctionStatus}
+              {bidsData?.auctionStatus || "—"}
             </p>
           </div>
           <div>
             <p className="text-xs text-text-muted">Total Bids</p>
             <p className="text-sm font-bold text-text-main">
-              {bidsData.bidCount}
+              {bidsData?.bidCount ?? 0}
             </p>
           </div>
           <div>
             <p className="text-xs text-text-muted">Current Highest</p>
             <p className="text-sm font-bold text-success-700">
-              {bidsData.currentHighestBid !== null &&
-              bidsData.currentHighestBid !== undefined
+              {bidsData?.currentHighestBid !== null &&
+              bidsData?.currentHighestBid !== undefined
                 ? `৳${bidsData.currentHighestBid.toLocaleString()}`
                 : "None"}
             </p>
@@ -65,7 +65,7 @@ export default function BidsModal({ bidsData, bidsLoading, onClose }) {
               <SkeletonRow cols={3} />
               <SkeletonRow cols={3} />
             </div>
-          ) : bidsData.bids && bidsData.bids.length > 0 ? (
+          ) : bidsData?.bids && bidsData.bids.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-140 text-left text-sm text-text-muted">
                 <thead className="bg-neutral-50 border-b border-border-main text-text-main sticky top-0">

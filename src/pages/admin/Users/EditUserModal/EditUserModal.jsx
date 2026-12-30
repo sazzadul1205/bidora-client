@@ -16,12 +16,13 @@ export default function EditUserModal({ target, onClose, onSubmit }) {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     defaultValues: {
       fullName: target?.profile?.fullName || "",
       email: target?.email || "",
-      role: target?.roles?.[0] || "Admin",
+      role: target?.roles?.[0] || "",
     },
   });
   const [roles, setRoles] = useState([]);
@@ -42,13 +43,19 @@ export default function EditUserModal({ target, onClose, onSubmit }) {
           return true;
         });
         setRoles(list);
+        const currentRole = target?.roles?.[0] || "";
+        if (list.length > 0 && !list.some((r) => r.name === currentRole)) {
+          setValue("role", list[0].name, { shouldValidate: true });
+        } else if (list.length === 0) {
+          setValue("role", "", { shouldValidate: true });
+        }
       } catch {
         setRoles([]);
       } finally {
         setLoadingRoles(false);
       }
     })();
-  }, [callerIsSuperAdmin]);
+  }, [callerIsSuperAdmin, target, setValue]);
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
@@ -110,15 +117,17 @@ export default function EditUserModal({ target, onClose, onSubmit }) {
               <Skeleton className="h-10 w-full rounded-lg" />
             ) : (
               <select
-                {...register("role")}
+                {...register("role", { required: "Role is required" })}
                 className="w-full border border-border-main p-2.5 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none text-sm bg-surface"
               >
-                {(roles.length ? roles : [{ id: "a", name: "Admin" }]).map(
-                  (r) => (
+                {roles.length === 0 ? (
+                  <option value="">No assignable staff roles available</option>
+                ) : (
+                  roles.map((r) => (
                     <option key={r.id} value={r.name}>
                       {r.name}
                     </option>
-                  ),
+                  ))
                 )}
               </select>
             )}

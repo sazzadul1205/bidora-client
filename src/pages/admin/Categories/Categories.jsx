@@ -14,6 +14,8 @@ export default function Categories() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(9);
   const [totalCount, setTotalCount] = useState(0);
@@ -25,10 +27,19 @@ export default function Categories() {
     formState: { isSubmitting, errors },
   } = useForm();
 
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
   const fetchCategories = useCallback(async (isRefresh = false) => {
     if (isRefresh) {setRefreshing(true);} else {setLoading(true);}
     try {
-      const res = await getCategories({ page, pageSize, search: searchTerm });
+      const res = await getCategories({
+        page,
+        pageSize,
+        search: debouncedSearch || undefined,
+      });
       setCategories(res.data.data || []);
       if (typeof res.data.pagination?.totalCount === "number") {
         setTotalCount(res.data.pagination.totalCount);
@@ -39,8 +50,9 @@ export default function Categories() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setHasLoaded(true);
     }
-  }, [page, pageSize, searchTerm]);
+  }, [page, pageSize, debouncedSearch]);
 
   useEffect(() => {
     fetchCategories();
@@ -84,7 +96,7 @@ export default function Categories() {
   const safePage = Math.min(page, totalPages);
   const pageItems = categories;
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex justify-between items-center mb-6">
